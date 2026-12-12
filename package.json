@@ -1,0 +1,27 @@
+{
+  "name": "robinhood-mcp",
+  "version": "0.1.0",
+  "description": "Unattended trading agent for Robinhood's Trading MCP, dry-run by default",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "tools": "tsx src/list-tools.ts",
+    "mock": "tsx src/mock/server.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  },
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22"
+  }
+}
