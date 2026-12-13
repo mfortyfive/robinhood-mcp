@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { RiskGuard, type OrderIntent } from "../src/risk.js";
-import { decide } from "../src/strategy.js";
 
 function guard() {
   const dir = mkdtempSync(join(tmpdir(), "rh-risk-"));
@@ -46,13 +45,14 @@ test("kill switch blocks everything", () => {
   assert.equal(g.check(buy(1)).ok, false);
 });
 
-test("example strategy buys only on a big enough drop", () => {
-  const orders = decide(
-    [
-      { symbol: "AAPL", price: 97, previousClose: 100 },
-      { symbol: "MSFT", price: 99, previousClose: 100 },
-    ],
-    { dropTriggerPct: 2, orderUsd: 10 },
-  );
-  assert.deepEqual(orders.map((o) => o.symbol), ["AAPL"]);
+test("sells need sell allowed and a quantity, but skip the dollar limits", () => {
+  const { dir, risk } = guard();
+  const g = new RiskGuard({ ...risk, allowedSides: ["buy", "sell"] }, join(dir, "state.json"), () => "2026-12-12");
+  const sell = (quantity?: number): OrderIntent => ({ symbol: "AAPL", side: "sell", notionalUsd: 500, quantity, reason: "t" });
+  assert.deepEqual(g.check(sell(2)), { ok: true });
+  assert.equal(g.check(sell(0)).ok, false);
+  assert.equal(g.check(sell()).ok, false);
+  g.record(sell(2));
+  assert.equal(g.spentToday(), 0);
+  assert.equal(guard().g.check(sell(2)).ok, false); // sell not in ALLOWED_SIDES
 });

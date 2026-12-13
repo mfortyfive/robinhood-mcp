@@ -1,5 +1,5 @@
 // Prints the tools the configured MCP server offers, with their input schemas.
-// Use it to find Robinhood's real tool names, then set TOOL_QUOTE / TOOL_PLACE_ORDER.
+// The tools the agent itself calls are named in src/robinhood.ts.
 
 import { loadConfig } from "./config.js";
 import { connect } from "./connect.js";
