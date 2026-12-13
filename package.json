@@ -5,19 +5,32 @@
   "scripts": {
     "start": "tsx src/index.ts",
     "tools": "tsx src/list-tools.ts",
+    "login": "tsx src/login.ts",
+    "logout": "tsx src/login.ts --logout",
+    "auth-status": "tsx src/auth-status.ts",
     "mock": "tsx src/mock/server.ts",
     "test": "tsx --test test/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p gui",
+    "gui": "vite build && tsx src/server.ts",
+    "gui:server": "tsx src/server.ts",
+    "gui:dev": "vite",
+    "accounts": "tsx src/accounts.ts"
   },
   "type": "module",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "tsx": "^4.23.16",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
   },
   "private": true,
   "license": "UNLICENSED",

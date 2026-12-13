@@ -14,6 +14,10 @@ export interface Config {
   mode: Mode;
   target: Target;
   robinhoodMcpUrl: string;
+  /** Where `npm run login` saves the Robinhood sign-in (tokens). Git-ignored. */
+  authFile: string;
+  /** Local port the browser returns to after sign-in (http://127.0.0.1:<port>/callback). */
+  oauthCallbackPort: number;
   /** Required, word for word, before live orders may go to the real Robinhood server. */
   liveConfirmed: boolean;
   watchlist: string[];
@@ -24,15 +28,16 @@ export interface Config {
     allowedSides: Array<"buy" | "sell">;
     killSwitchFile: string;
   };
+  /** The agent's Robinhood account (the one with agentic_allowed=true). `npm run accounts` lists them. */
+  accountNumber: string | undefined;
   strategy: {
-    dropTriggerPct: number;
+    /** Moving-average crossover: periods in trading days, and the dollar amount of each buy. */
+    fastMa: number;
+    slowMa: number;
     orderUsd: number;
   };
-  /** Names of the MCP tools to call. Robinhood's real names are not documented yet: run `npm run tools` to list them. */
-  tools: {
-    quote: string;
-    placeOrder: string;
-  };
+  /** Skip a symbol when its last regular-hours trade is older than this (keeps the agent idle when the market is closed). */
+  maxQuoteAgeMin: number;
   auditLog: string;
   stateFile: string;
 }
@@ -54,6 +59,10 @@ function num(value: string | undefined, fallback: number): number {
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const fast = num(env.FAST_MA, 50);
+  const slow = num(env.SLOW_MA, 200);
+  if (!Number.isInteger(fast) || !Number.isInteger(slow) || fast < 1 || fast >= slow)
+    throw new Error(`FAST_MA and SLOW_MA must be whole numbers with FAST_MA < SLOW_MA (got ${fast} and ${slow})`);
   const mode = (env.MODE ?? "dry-run") as Mode;
   if (mode !== "dry-run" && mode !== "live") throw new Error(`MODE must be dry-run or live, got "${mode}"`);
   const target = (env.TARGET ?? "mock") as Target;
@@ -64,6 +73,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     mode,
     target,
     robinhoodMcpUrl: env.ROBINHOOD_MCP_URL ?? "https://agent.robinhood.com/mcp/trading",
+    authFile: env.AUTH_FILE ?? ".auth/robinhood.json",
+    oauthCallbackPort: num(env.OAUTH_CALLBACK_PORT, 8976),
     liveConfirmed: env.LIVE_TRADING_CONFIRM === LIVE_CONFIRM_PHRASE,
     watchlist,
     risk: {
@@ -73,14 +84,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       allowedSides: list(env.ALLOWED_SIDES, "buy").map((s) => s.toLowerCase()) as Array<"buy" | "sell">,
       killSwitchFile: env.KILL_SWITCH_FILE ?? "KILL_SWITCH",
     },
+    accountNumber: env.ACCOUNT_NUMBER || undefined,
     strategy: {
-      dropTriggerPct: num(env.DROP_TRIGGER_PCT, 2),
+      fastMa: num(env.FAST_MA, 50),
+      slowMa: num(env.SLOW_MA, 200),
       orderUsd: num(env.ORDER_USD, 10),
     },
-    tools: {
-      quote: env.TOOL_QUOTE ?? "get_quote",
-      placeOrder: env.TOOL_PLACE_ORDER ?? "place_order",
-    },
+    maxQuoteAgeMin: num(env.MAX_QUOTE_AGE_MIN, 15),
     auditLog: env.AUDIT_LOG ?? "logs/audit.jsonl",
     stateFile: env.STATE_FILE ?? ".state/daily-spend.json",
   };
